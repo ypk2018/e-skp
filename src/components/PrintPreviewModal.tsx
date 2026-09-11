@@ -1,12 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   ArrowLeft, 
   Check, 
   Download, 
   Eye, 
   FileText, 
+  Info,
   Printer, 
+  RotateCw,
   Sparkles, 
+  Type,
   X 
 } from 'lucide-react';
 import { SKPData } from '../types';
@@ -26,18 +29,43 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   isStandaloneTab = false,
 }) => {
   const [selectedDoc, setSelectedDoc] = useState<'sampul' | 'cover' | 'rencana' | 'evaluasi' | 'lampiran' | 'semua'>('sampul');
+  const [printOrientation, setPrintOrientation] = useState<'portrait' | 'landscape'>('portrait');
+  const [docFont, setDocFont] = useState<'Arial' | 'Calibri' | 'Bookman' | 'Times'>('Arial');
+
+  // Sinkronisasi jenis font seragam untuk seluruh dokumen SKP (Kecuali Lembar Cover)
+  useEffect(() => {
+    const fontFamilies: Record<string, string> = {
+      Arial: "Arial, 'Helvetica Neue', Helvetica, sans-serif",
+      Calibri: "Calibri, Candara, Segoe, 'Segoe UI', Optima, Arial, sans-serif",
+      Bookman: "'Bookman Old Style', Georgia, 'Times New Roman', serif",
+      Times: "'Times New Roman', Times, Baskerville, Georgia, serif",
+    };
+    document.documentElement.style.setProperty('--skp-doc-font', fontFamilies[docFont] || fontFamilies.Arial);
+  }, [docFont]);
+
+  // Sinkronisasi kelas orientasi landscape pada body
+  useEffect(() => {
+    if (printOrientation === 'landscape') {
+      document.body.classList.add('print-orientation-landscape');
+    } else {
+      document.body.classList.remove('print-orientation-landscape');
+    }
+    return () => {
+      document.body.classList.remove('print-orientation-landscape');
+    };
+  }, [printOrientation]);
 
   const handlePrint = () => {
     window.print();
   };
 
   return (
-    <div className={`space-y-6 ${isStandaloneTab ? '' : 'p-4 md:p-6 bg-slate-900/60 fixed inset-0 z-50 overflow-y-auto flex items-center justify-center'}`}>
-      <div className={`bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden w-full ${isStandaloneTab ? '' : 'max-w-5xl my-6'}`}>
+    <div className={`print-container-root space-y-6 ${isStandaloneTab ? '' : 'p-4 md:p-6 bg-slate-900/60 fixed inset-0 z-50 overflow-y-auto flex items-center justify-center print:static print:p-0 print:bg-transparent print:block'}`}>
+      <div className={`print-preview-modal bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden w-full ${isStandaloneTab ? '' : 'max-w-5xl my-6'} print:border-none print:shadow-none print:rounded-none print:m-0 print:overflow-visible`}>
         {/* Top Control Bar (Hidden on Print) */}
         <div className="bg-slate-900 text-white p-4 flex flex-wrap items-center justify-between gap-3 no-print">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shadow-xs">
               <FileText className="w-5 h-5 text-white" />
             </div>
             <div>
@@ -45,19 +73,65 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                 Format Berkas Resmi BKN PermenPAN-RB No. 6 Tahun 2022
               </h2>
               <p className="text-[11px] text-slate-300">
-                SMP Negeri 7 Sentani • Dokumen Siap Cetak (A4/F4)
+                SMP Negeri 7 Sentani • Kertas A4 (Margin 1 cm: Atas, Bawah, Kiri, Kanan)
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* Pemilihan Bentuk Font Seragam Dokumen */}
+            <div className="inline-flex items-center gap-1.5 p-1 bg-slate-800 rounded-lg text-xs font-semibold text-slate-300 border border-slate-700">
+              <span className="text-slate-300 px-1 flex items-center gap-1 text-[11px]">
+                <Type className="w-3.5 h-3.5 text-blue-400" />
+                Font:
+              </span>
+              <select
+                id="select-skp-font"
+                value={docFont}
+                onChange={(e) => setDocFont(e.target.value as any)}
+                className="bg-slate-900 text-white font-bold text-xs rounded px-2 py-1 border border-slate-700 cursor-pointer focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+                title="Pilih jenis font seragam untuk seluruh dokumen SKP (Kecuali Lembar Cover)"
+              >
+                <option value="Arial">Arial (Standar Resmi BKN)</option>
+                <option value="Calibri">Calibri</option>
+                <option value="Bookman">Bookman Old Style</option>
+                <option value="Times">Times New Roman</option>
+              </select>
+            </div>
+
+            {/* Orientasi Cetak Switcher */}
+            <div className="inline-flex p-1 bg-slate-800 rounded-lg text-xs font-semibold text-slate-300 border border-slate-700">
+              <button
+                type="button"
+                id="btn-orientation-portrait"
+                onClick={() => setPrintOrientation('portrait')}
+                title="Orientasi Tegak Standar A4"
+                className={`px-2.5 py-1 rounded transition-all cursor-pointer ${
+                  printOrientation === 'portrait' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'hover:text-white'
+                }`}
+              >
+                Tegak (Portrait)
+              </button>
+              <button
+                type="button"
+                id="btn-orientation-landscape"
+                onClick={() => setPrintOrientation('landscape')}
+                title="Orientasi Mendatar (Bagus untuk Matriks Tabel Lebar)"
+                className={`px-2.5 py-1 rounded transition-all cursor-pointer ${
+                  printOrientation === 'landscape' ? 'bg-blue-600 text-white font-bold shadow-xs' : 'hover:text-white'
+                }`}
+              >
+                Mendatar (Landscape)
+              </button>
+            </div>
+
             {/* Document Switcher */}
             <div className="inline-flex p-1 bg-slate-800 rounded-lg text-xs font-semibold text-slate-300 border border-slate-700">
               <button
                 type="button"
                 id="print-select-sampul"
                 onClick={() => setSelectedDoc('sampul')}
-                className={`px-2.5 py-1 rounded transition-all ${
+                className={`px-2 py-1 rounded transition-all cursor-pointer ${
                   selectedDoc === 'sampul' ? 'bg-amber-500 text-slate-950 font-bold shadow-xs' : 'hover:text-white'
                 }`}
               >
@@ -67,7 +141,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                 type="button"
                 id="print-select-cover"
                 onClick={() => setSelectedDoc('cover')}
-                className={`px-2.5 py-1 rounded transition-all ${
+                className={`px-2 py-1 rounded transition-all cursor-pointer ${
                   selectedDoc === 'cover' ? 'bg-blue-600 text-white shadow-xs' : 'hover:text-white'
                 }`}
               >
@@ -77,7 +151,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                 type="button"
                 id="print-select-rencana"
                 onClick={() => setSelectedDoc('rencana')}
-                className={`px-2.5 py-1 rounded transition-all ${
+                className={`px-2 py-1 rounded transition-all cursor-pointer ${
                   selectedDoc === 'rencana' ? 'bg-blue-600 text-white shadow-xs' : 'hover:text-white'
                 }`}
               >
@@ -87,17 +161,17 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                 type="button"
                 id="print-select-evaluasi"
                 onClick={() => setSelectedDoc('evaluasi')}
-                className={`px-2.5 py-1 rounded transition-all ${
+                className={`px-2 py-1 rounded transition-all cursor-pointer ${
                   selectedDoc === 'evaluasi' ? 'bg-blue-600 text-white shadow-xs' : 'hover:text-white'
                 }`}
               >
-                3. Matriks Kualitatif / Evaluasi
+                3. Matriks / Evaluasi
               </button>
               <button
                 type="button"
                 id="print-select-lampiran"
                 onClick={() => setSelectedDoc('lampiran')}
-                className={`px-2.5 py-1 rounded transition-all ${
+                className={`px-2 py-1 rounded transition-all cursor-pointer ${
                   selectedDoc === 'lampiran' ? 'bg-blue-600 text-white shadow-xs' : 'hover:text-white'
                 }`}
               >
@@ -107,8 +181,8 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                 type="button"
                 id="print-select-semua"
                 onClick={() => setSelectedDoc('semua')}
-                className={`px-2.5 py-1 rounded transition-all ${
-                  selectedDoc === 'semua' ? 'bg-emerald-600 text-white shadow-xs' : 'hover:text-white'
+                className={`px-2.5 py-1 rounded transition-all cursor-pointer ${
+                  selectedDoc === 'semua' ? 'bg-emerald-600 text-white font-bold shadow-xs' : 'hover:text-white'
                 }`}
               >
                 Semua Lembar
@@ -120,17 +194,17 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
               type="button"
               id="btn-do-print"
               onClick={handlePrint}
-              className="flex items-center gap-1.5 px-4 py-1.5 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-xs font-bold shadow-md cursor-pointer transition-all"
+              className="flex items-center gap-1.5 px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-md cursor-pointer transition-all active:scale-95"
             >
               <Printer className="w-4 h-4" />
-              <span>Cetak / PDF</span>
+              <span>Cetak / Simpan PDF</span>
             </button>
 
             {onClose && (
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-all"
+                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-all cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -138,75 +212,91 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
           </div>
         </div>
 
+        {/* Info Banner: Margin 1 cm dan Panduan Browser */}
+        <div className="bg-slate-800/95 border-b border-slate-700 px-4 py-2.5 flex flex-wrap items-center justify-between text-xs text-slate-200 gap-2 no-print">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-sm bg-blue-600 text-white font-black text-[11px]">
+              A4
+            </span>
+            <span className="font-medium">
+              Format Kertas: <strong>A4 (210 x 297 mm)</strong> • Margin: <strong>1 cm</strong> (Atas, Bawah, Kiri, Kanan) • <em>Anti Terpotong</em>
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-[11px] text-slate-300">
+            <Info className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+            <span>Tips Cetak: Pilih Tujuan <strong>Simpan sebagai PDF</strong> dan centang opsi <strong>Grafik latar belakang</strong>.</span>
+          </div>
+        </div>
+
         {/* Printable Sheets Area */}
-        <div className="p-4 md:p-8 bg-slate-100/70 overflow-x-auto min-h-[600px] print:p-0 print:bg-white">
-          <div className="space-y-8 max-w-4xl mx-auto">
+        <div className="printable-wrapper p-4 md:p-8 bg-slate-100/70 overflow-x-auto min-h-[600px] print:p-0 print:m-0 print:bg-white print:overflow-visible">
+          <div className="printable-area space-y-8 max-w-4xl mx-auto print:max-w-none print:w-full print:m-0 print:space-y-0">
             {/* 0. COVER DEPAN RESMI (HALAMAN SAMPUL SKP) */}
             {(selectedDoc === 'sampul' || selectedDoc === 'semua') && (
-              <div className="bg-white p-8 md:p-14 border border-slate-300 shadow-md print:shadow-none print:border-none print:p-6 text-slate-900 font-serif print:page-break-after">
-                <div className="border-4 border-slate-900 p-6 md:p-8 rounded-lg">
-                  <div className="border border-slate-700 p-6 md:p-8">
+              <div className="page-break-sheet bg-white p-6 md:p-10 border border-slate-300 shadow-md print:shadow-none print:border-none print:p-0 text-slate-900 font-serif">
+                <div className="border-[3px] border-slate-950 p-4 md:p-6 rounded-md min-h-[254mm] flex flex-col justify-between box-border">
+                  <div className="border border-slate-800 p-3 md:p-5 flex-1 flex flex-col justify-between box-border">
                     {/* Header Kop Resmi dengan Logo Sekolah */}
-                    <div className="text-center space-y-2 pb-6 border-b-2 border-slate-900">
+                    <div className="text-center space-y-1.5 pb-4 border-b-2 border-slate-950">
                       <LogoSekolah
                         customLogoUrl={data.customLogoUrl}
-                        className="w-24 h-24 mx-auto mb-2"
+                        className="w-20 h-20 mx-auto mb-1.5 object-contain"
                       />
-                      <p className="text-xs md:text-sm font-bold tracking-widest uppercase text-slate-700">
+                      <p className="text-xs font-bold tracking-widest uppercase text-slate-800">
                         PEMERINTAH KABUPATEN JAYAPURA • DINAS PENDIDIKAN
                       </p>
                       <h1 className="text-xl md:text-2xl font-black tracking-wide uppercase text-slate-950">
                         SMP NEGERI 7 SENTANI
                       </h1>
-                      <p className="text-xs text-slate-600 italic">
+                      <p className="text-[11px] text-slate-600 italic">
                         Alamat: Jalan Raya Sentani, Distrik Sentani, Kabupaten Jayapura, Papua
                       </p>
                     </div>
 
                     {/* Judul Dokumen */}
-                    <div className="text-center my-10 space-y-3">
-                      <h2 className="text-2xl md:text-3xl font-black uppercase tracking-wider text-slate-950">
+                    <div className="text-center my-4 space-y-1.5">
+                      <h2 className="text-xl md:text-2xl font-black uppercase tracking-wider text-slate-950">
                         SASARAN KINERJA PEGAWAI (SKP)
                       </h2>
-                      <p className="text-sm font-bold uppercase tracking-widest text-slate-700">
+                      <p className="text-xs md:text-sm font-bold uppercase tracking-widest text-slate-800">
                         PENDEKATAN HASIL KERJA KUANTITATIF BAGI PEJABAT FUNGSIONAL
                       </p>
-                      <p className="text-xs font-semibold text-slate-600">
+                      <p className="text-xs font-semibold text-slate-700">
                         PERIODE PENILAIAN: {data.periode.rentangWaktu.toUpperCase()} TAHUN {data.periode.tahun}
                       </p>
                     </div>
 
                     {/* Identitas Pegawai yang Dinilai & Pejabat Penilai Kinerja (Tanpa Predikat & Tanpa Tanda Tangan) */}
-                    <div className="my-10 space-y-4 max-w-xl mx-auto text-xs">
+                    <div className="my-3 space-y-3 max-w-xl mx-auto text-xs w-full">
                       {/* 1. Pegawai yang Dinilai */}
-                      <div className="p-4 bg-slate-50 border-2 border-slate-400 rounded-md">
-                        <p className="font-bold text-slate-900 uppercase text-xs mb-2.5 border-b-2 border-slate-300 pb-1">
+                      <div className="p-3 bg-slate-50 border-2 border-slate-400 rounded-md">
+                        <p className="font-bold text-slate-900 uppercase text-xs mb-1.5 border-b-2 border-slate-300 pb-0.5">
                           1. PEGAWAI YANG DINILAI:
                         </p>
-                        <table className="w-full">
+                        <table className="w-full text-xs">
                           <tbody>
                             <tr>
-                              <td className="w-36 py-1 font-semibold text-slate-700">Nama Lengkap</td>
+                              <td className="w-36 py-0.5 font-semibold text-slate-700">Nama Lengkap</td>
                               <td className="w-4">:</td>
                               <td className="font-bold text-slate-950 text-sm">{data.pegawai.nama}</td>
                             </tr>
                             <tr>
-                              <td className="py-1 font-semibold text-slate-700">NIP</td>
+                              <td className="py-0.5 font-semibold text-slate-700">NIP</td>
                               <td>:</td>
-                              <td className="font-mono font-semibold">{data.pegawai.nip}</td>
+                              <td className="font-semibold">{data.pegawai.nip}</td>
                             </tr>
                             <tr>
-                              <td className="py-1 font-semibold text-slate-700">Pangkat / Golongan</td>
+                              <td className="py-0.5 font-semibold text-slate-700">Pangkat / Golongan</td>
                               <td>:</td>
                               <td>{data.pegawai.pangkatGol}</td>
                             </tr>
                             <tr>
-                              <td className="py-1 font-semibold text-slate-700">Jabatan</td>
+                              <td className="py-0.5 font-semibold text-slate-700">Jabatan</td>
                               <td>:</td>
                               <td className="font-medium">{data.pegawai.jabatan}</td>
                             </tr>
                             <tr>
-                              <td className="py-1 font-semibold text-slate-700">Unit Kerja</td>
+                              <td className="py-0.5 font-semibold text-slate-700">Unit Kerja</td>
                               <td>:</td>
                               <td className="font-medium">{data.pegawai.unitKerja}</td>
                             </tr>
@@ -215,34 +305,34 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                       </div>
 
                       {/* 2. Pejabat Penilai Kinerja */}
-                      <div className="p-4 bg-slate-50 border-2 border-slate-400 rounded-md">
-                        <p className="font-bold text-slate-900 uppercase text-xs mb-2.5 border-b-2 border-slate-300 pb-1">
+                      <div className="p-3 bg-slate-50 border-2 border-slate-400 rounded-md">
+                        <p className="font-bold text-slate-900 uppercase text-xs mb-1.5 border-b-2 border-slate-300 pb-0.5">
                           2. PEJABAT PENILAI KINERJA:
                         </p>
-                        <table className="w-full">
+                        <table className="w-full text-xs">
                           <tbody>
                             <tr>
-                              <td className="w-36 py-1 font-semibold text-slate-700">Nama Lengkap</td>
+                              <td className="w-36 py-0.5 font-semibold text-slate-700">Nama Lengkap</td>
                               <td className="w-4">:</td>
                               <td className="font-bold text-slate-950 text-sm">{data.penilai.nama}</td>
                             </tr>
                             <tr>
-                              <td className="py-1 font-semibold text-slate-700">NIP</td>
+                              <td className="py-0.5 font-semibold text-slate-700">NIP</td>
                               <td>:</td>
-                              <td className="font-mono font-semibold">{data.penilai.nip}</td>
+                              <td className="font-semibold">{data.penilai.nip}</td>
                             </tr>
                             <tr>
-                              <td className="py-1 font-semibold text-slate-700">Pangkat / Golongan</td>
+                              <td className="py-0.5 font-semibold text-slate-700">Pangkat / Golongan</td>
                               <td>:</td>
                               <td>{data.penilai.pangkatGol}</td>
                             </tr>
                             <tr>
-                              <td className="py-1 font-semibold text-slate-700">Jabatan</td>
+                              <td className="py-0.5 font-semibold text-slate-700">Jabatan</td>
                               <td>:</td>
                               <td className="font-medium">{data.penilai.jabatan}</td>
                             </tr>
                             <tr>
-                              <td className="py-1 font-semibold text-slate-700">Unit Kerja</td>
+                              <td className="py-0.5 font-semibold text-slate-700">Unit Kerja</td>
                               <td>:</td>
                               <td className="font-medium">{data.penilai.unitKerja}</td>
                             </tr>
@@ -252,11 +342,11 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                     </div>
 
                     {/* Penutup Cover Resmi BKN (Tanpa Tanda Tangan) */}
-                    <div className="mt-12 pt-5 border-t-2 border-slate-900 text-center text-xs space-y-1">
-                      <p className="font-bold uppercase tracking-wider text-slate-900">
+                    <div className="pt-3 border-t-2 border-slate-950 text-center text-xs space-y-0.5">
+                      <p className="font-bold uppercase tracking-wider text-slate-950">
                         {data.pegawai.unitKerja.toUpperCase()}
                       </p>
-                      <p className="text-slate-600 font-semibold uppercase">
+                      <p className="text-slate-700 font-semibold uppercase">
                         {data.periode.tempat} • TAHUN {data.periode.tahun}
                       </p>
                     </div>
@@ -267,173 +357,179 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
 
             {/* 1. DOKUMEN EVALUASI KINERJA PEGAWAI (COVER & HASIL AKHIR) */}
             {(selectedDoc === 'cover' || selectedDoc === 'semua') && (
-              <div className="bg-white p-8 md:p-10 border border-slate-300 shadow-md print:shadow-none print:border-none print:p-4 text-slate-900 font-serif print:page-break-after">
+              <div className="page-break-sheet skp-uniform-doc bg-white p-6 md:p-8 border border-slate-300 shadow-md print:shadow-none print:border-none print:p-0 text-slate-900">
                 {/* LOGO GARUDA EMAS DI ATAS DOKUMEN EVALUASI (TANPA KOP INSTANSI SESUAI PERMENPAN-RB NO. 6/2022) */}
-                <div className="text-center mb-6 pt-2">
-                  <GarudaEmas customLogoUrl={data.customGarudaLogoUrl} className="w-24 h-24 mx-auto mb-3" />
-                  <div className="space-y-1">
-                    <h2 className="text-base md:text-lg font-black uppercase tracking-wider font-serif">
+                <div className="text-center mb-4 pt-1">
+                  <GarudaEmas customLogoUrl={data.customGarudaLogoUrl} className="w-18 h-18 mx-auto mb-2" />
+                  <div className="space-y-0.5">
+                    <h2 className="text-sm md:text-base font-black uppercase tracking-wider">
                       DOKUMEN EVALUASI KINERJA PEGAWAI
                     </h2>
-                    <p className="text-xs font-bold uppercase tracking-wide text-slate-800">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-slate-800">
                       PENDEKATAN HASIL KERJA KUANTITATIF
                     </p>
-                    <p className="text-xs font-semibold uppercase text-slate-700">
+                    <p className="text-[11px] font-semibold uppercase text-slate-700">
                       PERIODE: {data.periode.periodeJenis.toUpperCase()} TAHUN {data.periode.tahun}
                     </p>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-[10px] text-slate-600">
                       PERIODE PENILAIAN: {data.periode.rentangWaktu}
                     </p>
                   </div>
                 </div>
 
                 {/* Table Identitas */}
-                <table className="w-full border-collapse border border-black text-xs mb-6">
+                <table className="w-full border-collapse border border-black text-xs mb-4" style={{ tableLayout: 'fixed' }}>
+                  <colgroup>
+                    <col style={{ width: '5%' }} />
+                    <col style={{ width: '38%' }} />
+                    <col style={{ width: '3%' }} />
+                    <col style={{ width: '54%' }} />
+                  </colgroup>
                   <tbody>
                     {/* Pegawai yang Dinilai */}
                     <tr className="bg-slate-100 font-bold">
-                      <td className="border border-black p-2 w-8 text-center">1.</td>
-                      <td colSpan={3} className="border border-black p-2 uppercase">
+                      <td className="border border-black p-1 text-center">1.</td>
+                      <td colSpan={3} className="border border-black p-1 uppercase">
                         PEGAWAI YANG DINILAI
                       </td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-2"></td>
-                      <td className="border border-black p-2 w-48 font-medium">NAMA</td>
-                      <td className="border border-black p-2 w-4 text-center">:</td>
-                      <td className="border border-black p-2 font-bold">{data.pegawai.nama}</td>
+                      <td className="border border-black p-1"></td>
+                      <td className="border border-black p-1 font-medium">NAMA</td>
+                      <td className="border border-black p-1 text-center">:</td>
+                      <td className="border border-black p-1 font-bold">{data.pegawai.nama}</td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-2"></td>
-                      <td className="border border-black p-2 font-medium">NIP</td>
-                      <td className="border border-black p-2 text-center">:</td>
-                      <td className="border border-black p-2">{data.pegawai.nip}</td>
+                      <td className="border border-black p-1"></td>
+                      <td className="border border-black p-1 font-medium">NIP</td>
+                      <td className="border border-black p-1 text-center">:</td>
+                      <td className="border border-black p-1">{data.pegawai.nip}</td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-2"></td>
-                      <td className="border border-black p-2 font-medium">PANGKAT / GOL. RUANG</td>
-                      <td className="border border-black p-2 text-center">:</td>
-                      <td className="border border-black p-2">{data.pegawai.pangkatGol}</td>
+                      <td className="border border-black p-1"></td>
+                      <td className="border border-black p-1 font-medium">PANGKAT / GOL. RUANG</td>
+                      <td className="border border-black p-1 text-center">:</td>
+                      <td className="border border-black p-1">{data.pegawai.pangkatGol}</td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-2"></td>
-                      <td className="border border-black p-2 font-medium">JABATAN</td>
-                      <td className="border border-black p-2 text-center">:</td>
-                      <td className="border border-black p-2">{data.pegawai.jabatan}</td>
+                      <td className="border border-black p-1"></td>
+                      <td className="border border-black p-1 font-medium">JABATAN</td>
+                      <td className="border border-black p-1 text-center">:</td>
+                      <td className="border border-black p-1">{data.pegawai.jabatan}</td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-2"></td>
-                      <td className="border border-black p-2 font-medium">UNIT KERJA</td>
-                      <td className="border border-black p-2 text-center">:</td>
-                      <td className="border border-black p-2">{data.pegawai.unitKerja}</td>
+                      <td className="border border-black p-1"></td>
+                      <td className="border border-black p-1 font-medium">UNIT KERJA</td>
+                      <td className="border border-black p-1 text-center">:</td>
+                      <td className="border border-black p-1">{data.pegawai.unitKerja}</td>
                     </tr>
 
                     {/* Pejabat Penilai Kinerja */}
                     <tr className="bg-slate-100 font-bold">
-                      <td className="border border-black p-2 text-center">2.</td>
-                      <td colSpan={3} className="border border-black p-2 uppercase">
+                      <td className="border border-black p-1 text-center">2.</td>
+                      <td colSpan={3} className="border border-black p-1 uppercase">
                         PEJABAT PENILAI KINERJA
                       </td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-2"></td>
-                      <td className="border border-black p-2 font-medium">NAMA</td>
-                      <td className="border border-black p-2 text-center">:</td>
-                      <td className="border border-black p-2 font-bold">{data.penilai.nama}</td>
+                      <td className="border border-black p-1"></td>
+                      <td className="border border-black p-1 font-medium">NAMA</td>
+                      <td className="border border-black p-1 text-center">:</td>
+                      <td className="border border-black p-1 font-bold">{data.penilai.nama}</td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-2"></td>
-                      <td className="border border-black p-2 font-medium">NIP</td>
-                      <td className="border border-black p-2 text-center">:</td>
-                      <td className="border border-black p-2">{data.penilai.nip}</td>
+                      <td className="border border-black p-1"></td>
+                      <td className="border border-black p-1 font-medium">NIP</td>
+                      <td className="border border-black p-1 text-center">:</td>
+                      <td className="border border-black p-1">{data.penilai.nip}</td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-2"></td>
-                      <td className="border border-black p-2 font-medium">PANGKAT / GOL. RUANG</td>
-                      <td className="border border-black p-2 text-center">:</td>
-                      <td className="border border-black p-2">{data.penilai.pangkatGol}</td>
+                      <td className="border border-black p-1"></td>
+                      <td className="border border-black p-1 font-medium">PANGKAT / GOL. RUANG</td>
+                      <td className="border border-black p-1 text-center">:</td>
+                      <td className="border border-black p-1">{data.penilai.pangkatGol}</td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-2"></td>
-                      <td className="border border-black p-2 font-medium">JABATAN</td>
-                      <td className="border border-black p-2 text-center">:</td>
-                      <td className="border border-black p-2">{data.penilai.jabatan}</td>
+                      <td className="border border-black p-1"></td>
+                      <td className="border border-black p-1 font-medium">JABATAN</td>
+                      <td className="border border-black p-1 text-center">:</td>
+                      <td className="border border-black p-1">{data.penilai.jabatan}</td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-2"></td>
-                      <td className="border border-black p-2 font-medium">UNIT KERJA</td>
-                      <td className="border border-black p-2 text-center">:</td>
-                      <td className="border border-black p-2">{data.penilai.unitKerja}</td>
+                      <td className="border border-black p-1"></td>
+                      <td className="border border-black p-1 font-medium">UNIT KERJA</td>
+                      <td className="border border-black p-1 text-center">:</td>
+                      <td className="border border-black p-1">{data.penilai.unitKerja}</td>
                     </tr>
 
                     {/* Atasan Pejabat Penilai Kinerja */}
                     <tr className="bg-slate-100 font-bold">
-                      <td className="border border-black p-2 text-center">3.</td>
-                      <td colSpan={3} className="border border-black p-2 uppercase">
+                      <td className="border border-black p-1 text-center">3.</td>
+                      <td colSpan={3} className="border border-black p-1 uppercase">
                         ATASAN PEJABAT PENILAI KINERJA
                       </td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-2"></td>
-                      <td className="border border-black p-2 font-medium">NAMA</td>
-                      <td className="border border-black p-2 text-center">:</td>
-                      <td className="border border-black p-2 font-bold">{data.atasanPenilai.nama}</td>
+                      <td className="border border-black p-1"></td>
+                      <td className="border border-black p-1 font-medium">NAMA</td>
+                      <td className="border border-black p-1 text-center">:</td>
+                      <td className="border border-black p-1 font-bold">{data.atasanPenilai.nama}</td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-2"></td>
-                      <td className="border border-black p-2 font-medium">NIP</td>
-                      <td className="border border-black p-2 text-center">:</td>
-                      <td className="border border-black p-2">{data.atasanPenilai.nip}</td>
+                      <td className="border border-black p-1"></td>
+                      <td className="border border-black p-1 font-medium">NIP</td>
+                      <td className="border border-black p-1 text-center">:</td>
+                      <td className="border border-black p-1">{data.atasanPenilai.nip}</td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-2"></td>
-                      <td className="border border-black p-2 font-medium">PANGKAT / GOL. RUANG</td>
-                      <td className="border border-black p-2 text-center">:</td>
-                      <td className="border border-black p-2">{data.atasanPenilai.pangkatGol}</td>
+                      <td className="border border-black p-1"></td>
+                      <td className="border border-black p-1 font-medium">PANGKAT / GOL. RUANG</td>
+                      <td className="border border-black p-1 text-center">:</td>
+                      <td className="border border-black p-1">{data.atasanPenilai.pangkatGol}</td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-2"></td>
-                      <td className="border border-black p-2 font-medium">JABATAN</td>
-                      <td className="border border-black p-2 text-center">:</td>
-                      <td className="border border-black p-2">{data.atasanPenilai.jabatan}</td>
+                      <td className="border border-black p-1"></td>
+                      <td className="border border-black p-1 font-medium">JABATAN</td>
+                      <td className="border border-black p-1 text-center">:</td>
+                      <td className="border border-black p-1">{data.atasanPenilai.jabatan}</td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-2"></td>
-                      <td className="border border-black p-2 font-medium">UNIT KERJA</td>
-                      <td className="border border-black p-2 text-center">:</td>
-                      <td className="border border-black p-2">{data.atasanPenilai.unitKerja}</td>
+                      <td className="border border-black p-1"></td>
+                      <td className="border border-black p-1 font-medium">UNIT KERJA</td>
+                      <td className="border border-black p-1 text-center">:</td>
+                      <td className="border border-black p-1">{data.atasanPenilai.unitKerja}</td>
                     </tr>
 
                     {/* Evaluasi Kinerja */}
                     <tr className="bg-slate-100 font-bold">
-                      <td className="border border-black p-2 text-center">4.</td>
-                      <td colSpan={3} className="border border-black p-2 uppercase">
+                      <td className="border border-black p-1 text-center">4.</td>
+                      <td colSpan={3} className="border border-black p-1 uppercase">
                         EVALUASI KINERJA
                       </td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-2"></td>
-                      <td className="border border-black p-2 font-medium">CAPAIAN KINERJA ORGANISASI</td>
-                      <td className="border border-black p-2 text-center">:</td>
-                      <td className="border border-black p-2 font-bold uppercase">{data.capaianOrganisasi}</td>
+                      <td className="border border-black p-1"></td>
+                      <td className="border border-black p-1 font-medium">CAPAIAN KINERJA ORGANISASI</td>
+                      <td className="border border-black p-1 text-center">:</td>
+                      <td className="border border-black p-1 font-bold uppercase">{data.capaianOrganisasi}</td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-2"></td>
-                      <td className="border border-black p-2 font-medium">PREDIKAT KINERJA PEGAWAI</td>
-                      <td className="border border-black p-2 text-center">:</td>
-                      <td className="border border-black p-2 font-bold uppercase">{data.predikatKinerja}</td>
+                      <td className="border border-black p-1"></td>
+                      <td className="border border-black p-1 font-medium">PREDIKAT KINERJA PEGAWAI</td>
+                      <td className="border border-black p-1 text-center">:</td>
+                      <td className="border border-black p-1 font-bold uppercase">{data.predikatKinerja}</td>
                     </tr>
 
                     {/* Catatan / Rekomendasi */}
                     <tr className="bg-slate-100 font-bold">
-                      <td className="border border-black p-2 text-center">5.</td>
-                      <td colSpan={3} className="border border-black p-2 uppercase">
+                      <td className="border border-black p-1 text-center">5.</td>
+                      <td colSpan={3} className="border border-black p-1 uppercase">
                         CATATAN / REKOMENDASI
                       </td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-2"></td>
-                      <td colSpan={3} className="border border-black p-3 leading-relaxed italic">
+                      <td className="border border-black p-1"></td>
+                      <td colSpan={3} className="border border-black p-2 leading-relaxed italic text-[11px]">
                         {data.catatanRekomendasi || 'Kinerja terlaksana secara baik dan tertib sesuai target organisasi.'}
                       </td>
                     </tr>
@@ -441,16 +537,16 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                 </table>
 
                 {/* Tanda Tangan */}
-                <div className="grid grid-cols-2 gap-8 text-center text-xs mt-10 pt-4">
+                <div className="signature-block keep-together grid grid-cols-2 gap-8 text-center text-xs mt-6 pt-2">
                   <div>
                     <p className="mb-1">{data.periode.tempat}, {data.periode.tanggalEvaluasi}</p>
-                    <p className="font-semibold mb-16">Pegawai yang Dinilai,</p>
+                    <p className="font-semibold mb-12">Pegawai yang Dinilai,</p>
                     <p className="font-bold underline uppercase">{data.pegawai.nama}</p>
                     <p>NIP. {data.pegawai.nip}</p>
                   </div>
                   <div>
                     <p className="mb-1">{data.periode.tempat}, {data.periode.tanggalEvaluasi}</p>
-                    <p className="font-semibold mb-16">Pejabat Penilai Kinerja,</p>
+                    <p className="font-semibold mb-12">Pejabat Penilai Kinerja,</p>
                     <p className="font-bold underline uppercase">{data.penilai.nama}</p>
                     <p>NIP. {data.penilai.nip}</p>
                   </div>
@@ -460,7 +556,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
 
             {/* 2. FORMULIR SASARAN KINERJA PEGAWAI (RENCANA AWAL) */}
             {(selectedDoc === 'rencana' || selectedDoc === 'semua') && (
-              <div className="bg-white p-8 md:p-10 border border-slate-300 shadow-md print:shadow-none print:border-none print:p-4 text-slate-900 font-serif print:page-break-after">
+              <div className="page-break-sheet skp-uniform-doc bg-white p-6 md:p-8 border border-slate-300 shadow-md print:shadow-none print:border-none print:p-0 text-slate-900">
                 <div className="text-center space-y-1 mb-4">
                   <h2 className="text-base font-bold underline uppercase">
                     SASARAN KINERJA PEGAWAI
@@ -474,55 +570,69 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                 </div>
 
                 {/* Identitas Header Singkat */}
-                <table className="w-full border-collapse border border-black text-xs mb-4">
+                <table className="w-full border-collapse border border-black text-xs mb-4" style={{ tableLayout: 'fixed' }}>
+                  <colgroup>
+                    <col style={{ width: '15%' }} />
+                    <col style={{ width: '35%' }} />
+                    <col style={{ width: '15%' }} />
+                    <col style={{ width: '35%' }} />
+                  </colgroup>
                   <tbody>
                     <tr className="bg-slate-100 font-bold">
-                      <td colSpan={2} className="border border-black p-1.5 w-1/2">PEGAWAI YANG DINILAI</td>
-                      <td colSpan={2} className="border border-black p-1.5 w-1/2">PEJABAT PENILAI KINERJA</td>
+                      <td colSpan={2} className="border border-black p-1 w-1/2">PEGAWAI YANG DINILAI</td>
+                      <td colSpan={2} className="border border-black p-1 w-1/2">PEJABAT PENILAI KINERJA</td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-1.5 w-28">Nama</td>
-                      <td className="border border-black p-1.5 font-bold">{data.pegawai.nama}</td>
-                      <td className="border border-black p-1.5 w-28">Nama</td>
-                      <td className="border border-black p-1.5 font-bold">{data.penilai.nama}</td>
+                      <td className="border border-black p-1">Nama</td>
+                      <td className="border border-black p-1 font-bold">{data.pegawai.nama}</td>
+                      <td className="border border-black p-1">Nama</td>
+                      <td className="border border-black p-1 font-bold">{data.penilai.nama}</td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-1.5">NIP</td>
-                      <td className="border border-black p-1.5">{data.pegawai.nip}</td>
-                      <td className="border border-black p-1.5">NIP</td>
-                      <td className="border border-black p-1.5">{data.penilai.nip}</td>
+                      <td className="border border-black p-1">NIP</td>
+                      <td className="border border-black p-1">{data.pegawai.nip}</td>
+                      <td className="border border-black p-1">NIP</td>
+                      <td className="border border-black p-1">{data.penilai.nip}</td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-1.5">Pangkat/Gol</td>
-                      <td className="border border-black p-1.5">{data.pegawai.pangkatGol}</td>
-                      <td className="border border-black p-1.5">Pangkat/Gol</td>
-                      <td className="border border-black p-1.5">{data.penilai.pangkatGol}</td>
+                      <td className="border border-black p-1">Pangkat/Gol</td>
+                      <td className="border border-black p-1">{data.pegawai.pangkatGol}</td>
+                      <td className="border border-black p-1">Pangkat/Gol</td>
+                      <td className="border border-black p-1">{data.penilai.pangkatGol}</td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-1.5">Jabatan</td>
-                      <td className="border border-black p-1.5">{data.pegawai.jabatan}</td>
-                      <td className="border border-black p-1.5">Jabatan</td>
-                      <td className="border border-black p-1.5">{data.penilai.jabatan}</td>
+                      <td className="border border-black p-1">Jabatan</td>
+                      <td className="border border-black p-1">{data.pegawai.jabatan}</td>
+                      <td className="border border-black p-1">Jabatan</td>
+                      <td className="border border-black p-1">{data.penilai.jabatan}</td>
                     </tr>
                     <tr>
-                      <td className="border border-black p-1.5">Unit Kerja</td>
-                      <td className="border border-black p-1.5">{data.pegawai.unitKerja}</td>
-                      <td className="border border-black p-1.5">Unit Kerja</td>
-                      <td className="border border-black p-1.5">{data.penilai.unitKerja}</td>
+                      <td className="border border-black p-1">Unit Kerja</td>
+                      <td className="border border-black p-1">{data.pegawai.unitKerja}</td>
+                      <td className="border border-black p-1">Unit Kerja</td>
+                      <td className="border border-black p-1">{data.penilai.unitKerja}</td>
                     </tr>
                   </tbody>
                 </table>
 
                 {/* Tabel Rencana SKP */}
-                <table className="w-full border-collapse border border-black text-xs mb-6">
+                <table className="w-full border-collapse border border-black text-xs mb-6" style={{ tableLayout: 'fixed' }}>
+                  <colgroup>
+                    <col style={{ width: '5%' }} />
+                    <col style={{ width: '25%' }} />
+                    <col style={{ width: '25%' }} />
+                    <col style={{ width: '10%' }} />
+                    <col style={{ width: '25%' }} />
+                    <col style={{ width: '10%' }} />
+                  </colgroup>
                   <thead>
                     <tr className="bg-slate-100 text-center font-bold">
-                      <th className="border border-black p-1.5 w-8">NO</th>
+                      <th className="border border-black p-1.5">NO</th>
                       <th className="border border-black p-1.5">RENCANA HASIL KERJA ATASAN YANG DIINTERVENSI</th>
                       <th className="border border-black p-1.5">RENCANA HASIL KERJA</th>
-                      <th className="border border-black p-1.5 w-20">ASPEK</th>
+                      <th className="border border-black p-1.5">ASPEK</th>
                       <th className="border border-black p-1.5">INDIKATOR KINERJA INDIVIDU</th>
-                      <th className="border border-black p-1.5 w-24">TARGET</th>
+                      <th className="border border-black p-1.5">TARGET</th>
                     </tr>
                     <tr className="text-center text-[10px] text-slate-600 bg-slate-50">
                       <th className="border border-black p-0.5">(1)</th>
@@ -538,12 +648,12 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                       <td colSpan={6} className="border border-black p-1.5">A. UTAMA</td>
                     </tr>
                     {data.items.filter((i) => i.kategori === 'UTAMA').map((item, idx) => (
-                      <tr key={item.id}>
+                      <tr key={item.id} className="keep-together">
                         <td className="border border-black p-1.5 text-center">{idx + 1}</td>
-                        <td className="border border-black p-1.5">{item.rhkPimpinan}</td>
-                        <td className="border border-black p-1.5 font-semibold">{item.rencanaKinerja}</td>
+                        <td className="border border-black p-1.5 break-words">{item.rhkPimpinan}</td>
+                        <td className="border border-black p-1.5 font-semibold break-words">{item.rencanaKinerja}</td>
                         <td className="border border-black p-1.5 text-center">{item.aspek}</td>
-                        <td className="border border-black p-1.5">{item.iki}</td>
+                        <td className="border border-black p-1.5 break-words">{item.iki}</td>
                         <td className="border border-black p-1.5 text-center font-bold">{item.target}</td>
                       </tr>
                     ))}
@@ -554,12 +664,12 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                           <td colSpan={6} className="border border-black p-1.5">B. TAMBAHAN</td>
                         </tr>
                         {data.items.filter((i) => i.kategori === 'TAMBAHAN').map((item, idx) => (
-                          <tr key={item.id}>
+                          <tr key={item.id} className="keep-together">
                             <td className="border border-black p-1.5 text-center">{idx + 1}</td>
-                            <td className="border border-black p-1.5">{item.rhkPimpinan}</td>
-                            <td className="border border-black p-1.5 font-semibold">{item.rencanaKinerja}</td>
+                            <td className="border border-black p-1.5 break-words">{item.rhkPimpinan}</td>
+                            <td className="border border-black p-1.5 font-semibold break-words">{item.rencanaKinerja}</td>
                             <td className="border border-black p-1.5 text-center">{item.aspek}</td>
-                            <td className="border border-black p-1.5">{item.iki}</td>
+                            <td className="border border-black p-1.5 break-words">{item.iki}</td>
                             <td className="border border-black p-1.5 text-center font-bold">{item.target}</td>
                           </tr>
                         ))}
@@ -569,16 +679,16 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                 </table>
 
                 {/* Tanda Tangan */}
-                <div className="grid grid-cols-2 gap-8 text-center text-xs mt-8">
+                <div className="signature-block keep-together grid grid-cols-2 gap-8 text-center text-xs mt-6 pt-2">
                   <div>
                     <p className="mb-1">{data.periode.tempat}, {data.periode.tanggalSKP}</p>
-                    <p className="font-semibold mb-16">Pegawai yang Dinilai,</p>
+                    <p className="font-semibold mb-12">Pegawai yang Dinilai,</p>
                     <p className="font-bold underline uppercase">{data.pegawai.nama}</p>
                     <p>NIP. {data.pegawai.nip}</p>
                   </div>
                   <div>
                     <p className="mb-1">{data.periode.tempat}, {data.periode.tanggalSKP}</p>
-                    <p className="font-semibold mb-16">Pejabat Penilai Kinerja,</p>
+                    <p className="font-semibold mb-12">Pejabat Penilai Kinerja,</p>
                     <p className="font-bold underline uppercase">{data.penilai.nama}</p>
                     <p>NIP. {data.penilai.nip}</p>
                   </div>
@@ -588,25 +698,25 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
 
             {/* 3. EVALUASI KINERJA PEGAWAI (HASIL KERJA KUANTITATIF & PERILAKU BERAKHLAK) */}
             {(selectedDoc === 'evaluasi' || selectedDoc === 'semua') && (
-              <div className="bg-white p-8 md:p-10 border border-slate-300 shadow-md print:shadow-none print:border-none print:p-4 text-slate-900 font-serif print:page-break-after">
-                <div className="text-center mb-4">
-                  <GarudaEmas customLogoUrl={data.customGarudaLogoUrl} className="w-16 h-16 mx-auto mb-2" />
-                  <div className="space-y-1">
-                    <h2 className="text-base font-bold uppercase tracking-wide">
+              <div className="page-break-sheet skp-uniform-doc bg-white p-6 md:p-8 border border-slate-300 shadow-md print:shadow-none print:border-none print:p-0 text-slate-900">
+                <div className="text-center mb-3">
+                  <GarudaEmas customLogoUrl={data.customGarudaLogoUrl} className="w-14 h-14 mx-auto mb-1.5" />
+                  <div className="space-y-0.5">
+                    <h2 className="text-sm md:text-base font-bold uppercase tracking-wide">
                       EVALUASI KINERJA PEGAWAI
                     </h2>
-                    <p className="text-xs font-semibold uppercase">
+                    <p className="text-[11px] font-semibold uppercase">
                       PENDEKATAN HASIL KERJA KUANTITATIF BAGI PEJABAT FUNGSIONAL
                     </p>
-                    <p className="text-xs font-medium">
+                    <p className="text-[10px] text-slate-700">
                       PERIODE: {data.periode.rentangWaktu} • {data.pegawai.unitKerja}
                     </p>
                   </div>
                 </div>
 
                 {/* Capaian Organisasi, Pola Distribusi Kurva & Gambar Grafik Matriks Kuadran 3x3 */}
-                <div className="mb-5 border border-black p-3 bg-white">
-                  <div className="text-xs font-bold uppercase mb-2 border-b border-black pb-1">
+                <div className="chart-block keep-together mb-3 border border-black p-2.5 bg-white">
+                  <div className="text-[11px] font-bold uppercase mb-1.5 border-b border-black pb-0.5">
                     CAPAIAN KINERJA ORGANISASI & POLA DISTRIBUSI MATRIKS KUADRAN BKN
                   </div>
                   <KuadranGrafikKinerja
@@ -617,19 +727,29 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                 </div>
 
                 {/* Tabel Evaluasi Kuantitatif Lengkap */}
-                <table className="w-full border-collapse border border-black text-[11px] mb-4">
+                <table className="w-full border-collapse border border-black text-[10px] mb-4" style={{ tableLayout: 'fixed' }}>
+                  <colgroup>
+                    <col style={{ width: '4%' }} />
+                    <col style={{ width: '17%' }} />
+                    <col style={{ width: '18%' }} />
+                    <col style={{ width: '8%' }} />
+                    <col style={{ width: '17%' }} />
+                    <col style={{ width: '8%' }} />
+                    <col style={{ width: '14%' }} />
+                    <col style={{ width: '14%' }} />
+                  </colgroup>
                   <thead>
                     <tr className="bg-slate-100 text-center font-bold">
-                      <th className="border border-black p-1 w-7">NO</th>
+                      <th className="border border-black p-1">NO</th>
                       <th className="border border-black p-1">RENCANA HASIL KERJA PIMPINAN YANG DIINTERVENSI</th>
                       <th className="border border-black p-1">RENCANA HASIL KERJA</th>
-                      <th className="border border-black p-1 w-16">ASPEK</th>
+                      <th className="border border-black p-1">ASPEK</th>
                       <th className="border border-black p-1">INDIKATOR KINERJA INDIVIDU</th>
-                      <th className="border border-black p-1 w-16">TARGET</th>
+                      <th className="border border-black p-1">TARGET</th>
                       <th className="border border-black p-1">REALISASI BERDASARKAN BUKTI DUKUNG</th>
                       <th className="border border-black p-1">UMPAN BALIK BERKELANJUTAN</th>
                     </tr>
-                    <tr className="text-center text-[9px] text-slate-600 bg-slate-50">
+                    <tr className="text-center text-[8.5px] text-slate-600 bg-slate-50">
                       <th className="border border-black p-0.5">(1)</th>
                       <th className="border border-black p-0.5">-</th>
                       <th className="border border-black p-0.5">(2)</th>
@@ -645,15 +765,15 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                       <td colSpan={8} className="border border-black p-1">A. UTAMA</td>
                     </tr>
                     {data.items.filter((i) => i.kategori === 'UTAMA').map((item, idx) => (
-                      <tr key={item.id}>
+                      <tr key={item.id} className="keep-together">
                         <td className="border border-black p-1 text-center">{idx + 1}</td>
-                        <td className="border border-black p-1">{item.rhkPimpinan}</td>
-                        <td className="border border-black p-1 font-semibold">{item.rencanaKinerja}</td>
+                        <td className="border border-black p-1 break-words">{item.rhkPimpinan}</td>
+                        <td className="border border-black p-1 font-semibold break-words">{item.rencanaKinerja}</td>
                         <td className="border border-black p-1 text-center">{item.aspek}</td>
-                        <td className="border border-black p-1">{item.iki}</td>
+                        <td className="border border-black p-1 break-words">{item.iki}</td>
                         <td className="border border-black p-1 text-center font-bold">{item.target}</td>
-                        <td className="border border-black p-1">{item.realisasi || '-'}</td>
-                        <td className="border border-black p-1 italic">{item.umpanBalik || '-'}</td>
+                        <td className="border border-black p-1 break-words">{item.realisasi || '-'}</td>
+                        <td className="border border-black p-1 italic break-words">{item.umpanBalik || '-'}</td>
                       </tr>
                     ))}
 
@@ -663,22 +783,22 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                           <td colSpan={8} className="border border-black p-1">B. TAMBAHAN</td>
                         </tr>
                         {data.items.filter((i) => i.kategori === 'TAMBAHAN').map((item, idx) => (
-                          <tr key={item.id}>
+                          <tr key={item.id} className="keep-together">
                             <td className="border border-black p-1 text-center">{idx + 1}</td>
-                            <td className="border border-black p-1">{item.rhkPimpinan}</td>
-                            <td className="border border-black p-1 font-semibold">{item.rencanaKinerja}</td>
+                            <td className="border border-black p-1 break-words">{item.rhkPimpinan}</td>
+                            <td className="border border-black p-1 font-semibold break-words">{item.rencanaKinerja}</td>
                             <td className="border border-black p-1 text-center">{item.aspek}</td>
-                            <td className="border border-black p-1">{item.iki}</td>
+                            <td className="border border-black p-1 break-words">{item.iki}</td>
                             <td className="border border-black p-1 text-center font-bold">{item.target}</td>
-                            <td className="border border-black p-1">{item.realisasi || '-'}</td>
-                            <td className="border border-black p-1 italic">{item.umpanBalik || '-'}</td>
+                            <td className="border border-black p-1 break-words">{item.realisasi || '-'}</td>
+                            <td className="border border-black p-1 italic break-words">{item.umpanBalik || '-'}</td>
                           </tr>
                         ))}
                       </>
                     )}
 
                     {/* Rating Hasil Kerja Bar */}
-                    <tr className="bg-slate-200 font-bold">
+                    <tr className="bg-slate-200 font-bold keep-together">
                       <td colSpan={4} className="border border-black p-1.5 uppercase">
                         RATING HASIL KERJA*
                       </td>
@@ -688,7 +808,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                     </tr>
 
                     {/* PERILAKU KERJA */}
-                    <tr className="bg-slate-100 font-bold">
+                    <tr className="bg-slate-100 font-bold keep-together">
                       <td colSpan={6} className="border border-black p-1.5 uppercase">
                         PERILAKU KERJA
                       </td>
@@ -698,29 +818,29 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                     </tr>
 
                     {data.perilaku.map((p, pIdx) => (
-                      <tr key={p.id}>
-                        <td className="border border-black p-1 text-center">{pIdx + 1}</td>
+                      <tr key={p.id} className="keep-together">
+                        <td className="border border-black p-1 text-center align-top">{pIdx + 1}</td>
                         <td colSpan={5} className="border border-black p-1.5">
-                          <strong className="block mb-1 text-xs">{p.nama}</strong>
-                          <ul className="list-disc list-inside text-[10px] space-y-0.5 text-slate-700">
+                          <strong className="block mb-0.5 text-[11px]">{p.nama}</strong>
+                          <ul className="list-disc list-inside text-[9.5px] space-y-0.5 text-slate-700">
                             {p.panduanPerilaku.map((g, gIdx) => (
                               <li key={gIdx}>{g}</li>
                             ))}
                           </ul>
                           {p.ekspektasiKhusus && (
-                            <div className="mt-1 pt-1 border-t border-slate-300 text-[10px] text-slate-800">
+                            <div className="mt-1 pt-0.5 border-t border-slate-300 text-[9.5px] text-slate-800">
                               <em>Ekspektasi Khusus Pimpinan:</em> {p.ekspektasiKhusus}
                             </div>
                           )}
                         </td>
-                        <td colSpan={2} className="border border-black p-1.5 italic text-slate-800 align-top text-[10px]">
+                        <td colSpan={2} className="border border-black p-1.5 italic text-slate-800 align-top text-[9.5px] break-words">
                           {p.umpanBalik || '-'}
                         </td>
                       </tr>
                     ))}
 
                     {/* Rating Perilaku Kerja Bar */}
-                    <tr className="bg-slate-200 font-bold">
+                    <tr className="bg-slate-200 font-bold keep-together">
                       <td colSpan={4} className="border border-black p-1.5 uppercase">
                         RATING PERILAKU KERJA*
                       </td>
@@ -730,7 +850,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                     </tr>
 
                     {/* Predikat Kinerja Pegawai Bar */}
-                    <tr className="bg-slate-300 font-black text-xs">
+                    <tr className="bg-slate-300 font-black text-xs keep-together">
                       <td colSpan={4} className="border border-black p-2 uppercase">
                         PREDIKAT KINERJA PEGAWAI*
                       </td>
@@ -742,9 +862,9 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                 </table>
 
                 {/* Tanda Tangan Penilai */}
-                <div className="text-right text-xs mt-6">
+                <div className="signature-block keep-together text-right text-xs mt-6 pt-2">
                   <p className="mb-1">{data.periode.tempat}, {data.periode.tanggalEvaluasi}</p>
-                  <p className="font-semibold mb-16">Pejabat Penilai Kinerja,</p>
+                  <p className="font-semibold mb-12">Pejabat Penilai Kinerja,</p>
                   <p className="font-bold underline uppercase">{data.penilai.nama}</p>
                   <p>NIP. {data.penilai.nip}</p>
                 </div>
@@ -753,7 +873,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
 
             {/* 4. LAMPIRAN SASARAN KINERJA PEGAWAI */}
             {(selectedDoc === 'lampiran' || selectedDoc === 'semua') && (
-              <div className="bg-white p-8 md:p-10 border border-slate-300 shadow-md print:shadow-none print:border-none print:p-4 text-slate-900 font-serif print:page-break-after">
+              <div className="page-break-sheet skp-uniform-doc bg-white p-6 md:p-8 border border-slate-300 shadow-md print:shadow-none print:border-none print:p-0 text-slate-900">
                 <div className="text-center space-y-1 mb-4">
                   <h2 className="text-base font-bold underline uppercase">
                     LAMPIRAN SASARAN KINERJA PEGAWAI
@@ -763,60 +883,64 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                   </p>
                 </div>
 
-                <table className="w-full border-collapse border border-black text-xs mb-6">
+                <table className="w-full border-collapse border border-black text-xs mb-6" style={{ tableLayout: 'fixed' }}>
+                  <colgroup>
+                    <col style={{ width: '6%' }} />
+                    <col style={{ width: '94%' }} />
+                  </colgroup>
                   <tbody>
                     {/* Dukungan Sumber Daya */}
                     <tr className="bg-slate-100 font-bold">
-                      <td colSpan={2} className="border border-black p-2 uppercase">
+                      <td colSpan={2} className="border border-black p-1.5 uppercase">
                         I. DUKUNGAN SUMBER DAYA
                       </td>
                     </tr>
                     {data.lampiran.dukunganSumberDaya.map((item, idx) => (
-                      <tr key={idx}>
-                        <td className="border border-black p-1.5 w-8 text-center">{idx + 1}.</td>
-                        <td className="border border-black p-1.5">{item}</td>
+                      <tr key={idx} className="keep-together">
+                        <td className="border border-black p-1.5 text-center">{idx + 1}.</td>
+                        <td className="border border-black p-1.5 break-words">{item}</td>
                       </tr>
                     ))}
 
                     {/* Skema Pertanggungjawaban */}
                     <tr className="bg-slate-100 font-bold">
-                      <td colSpan={2} className="border border-black p-2 uppercase">
+                      <td colSpan={2} className="border border-black p-1.5 uppercase">
                         II. SKEMA PERTANGGUNGJAWABAN
                       </td>
                     </tr>
                     {data.lampiran.skemaPertanggungjawaban.map((item, idx) => (
-                      <tr key={idx}>
-                        <td className="border border-black p-1.5 w-8 text-center">{idx + 1}.</td>
-                        <td className="border border-black p-1.5">{item}</td>
+                      <tr key={idx} className="keep-together">
+                        <td className="border border-black p-1.5 text-center">{idx + 1}.</td>
+                        <td className="border border-black p-1.5 break-words">{item}</td>
                       </tr>
                     ))}
 
                     {/* Konsekuensi */}
                     <tr className="bg-slate-100 font-bold">
-                      <td colSpan={2} className="border border-black p-2 uppercase">
+                      <td colSpan={2} className="border border-black p-1.5 uppercase">
                         III. KONSEKUENSI
                       </td>
                     </tr>
                     {data.lampiran.konsekuensi.map((item, idx) => (
-                      <tr key={idx}>
-                        <td className="border border-black p-1.5 w-8 text-center">{idx + 1}.</td>
-                        <td className="border border-black p-1.5">{item}</td>
+                      <tr key={idx} className="keep-together">
+                        <td className="border border-black p-1.5 text-center">{idx + 1}.</td>
+                        <td className="border border-black p-1.5 break-words">{item}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
 
                 {/* Tanda Tangan */}
-                <div className="grid grid-cols-2 gap-8 text-center text-xs mt-8">
+                <div className="signature-block keep-together grid grid-cols-2 gap-8 text-center text-xs mt-6 pt-2">
                   <div>
                     <p className="mb-1">{data.periode.tempat}, {data.periode.tanggalSKP}</p>
-                    <p className="font-semibold mb-16">Pegawai yang Dinilai,</p>
+                    <p className="font-semibold mb-12">Pegawai yang Dinilai,</p>
                     <p className="font-bold underline uppercase">{data.pegawai.nama}</p>
                     <p>NIP. {data.pegawai.nip}</p>
                   </div>
                   <div>
                     <p className="mb-1">{data.periode.tempat}, {data.periode.tanggalSKP}</p>
-                    <p className="font-semibold mb-16">Pejabat Penilai Kinerja,</p>
+                    <p className="font-semibold mb-12">Pejabat Penilai Kinerja,</p>
                     <p className="font-bold underline uppercase">{data.penilai.nama}</p>
                     <p>NIP. {data.penilai.nip}</p>
                   </div>

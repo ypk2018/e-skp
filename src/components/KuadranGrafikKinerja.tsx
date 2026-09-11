@@ -60,7 +60,7 @@ export const KuadranGrafikKinerja: React.FC<KuadranGrafikKinerjaProps> = ({
   };
 
   return (
-    <div className={`space-y-5 ${isPrintMode ? 'font-serif text-black' : ''}`}>
+    <div className={`space-y-5 ${isPrintMode ? 'text-black' : ''}`}>
       {/* 1. Header Bar: Capaian Kinerja Organisasi */}
       <div className={`flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border ${
         isPrintMode 

@@ -1,1 +1,164 @@
 @import "tailwindcss";
+
+/* Standar Tipografi Dokumen Resmi BKN PermenPAN-RB No. 6/2022 */
+:root {
+  --skp-doc-font: Arial, 'Helvetica Neue', Helvetica, sans-serif;
+}
+
+/* Seluruh Dokumen SKP (Kecuali Lembar Cover) menggunakan Font Seragam Tanpa Variasi */
+.skp-uniform-doc,
+.skp-uniform-doc *,
+.skp-uniform-doc table,
+.skp-uniform-doc th,
+.skp-uniform-doc td,
+.skp-uniform-doc p,
+.skp-uniform-doc span,
+.skp-uniform-doc div,
+.skp-uniform-doc h1,
+.skp-uniform-doc h2,
+.skp-uniform-doc h3,
+.skp-uniform-doc h4,
+.skp-uniform-doc strong,
+.skp-uniform-doc em,
+.skp-uniform-doc ul,
+.skp-uniform-doc li {
+  font-family: var(--skp-doc-font) !important;
+}
+
+@media print {
+  /* Pengaturan Ukuran Kertas A4 Resmi BKN dengan Margin 1 cm pada Semua Sisi */
+  @page {
+    size: A4 portrait;
+    margin: 1cm 1cm 1cm 1cm !important;
+  }
+
+  /* Dukungan Halaman Landscape jika pengguna memilih mode mendatar */
+  body.print-orientation-landscape {
+    @page {
+      size: A4 landscape;
+      margin: 1cm 1cm 1cm 1cm !important;
+    }
+  }
+
+  /* Sembunyikan seluruh antarmuka navigasi dan tombol saat mencetak */
+  header,
+  nav,
+  aside,
+  footer,
+  .no-print,
+  #btn-open-print-preview,
+  #btn-open-ai-helper,
+  .no-scrollbar,
+  .toast-notification {
+    display: none !important;
+  }
+
+  /* Reset total container agar browser tidak memotong halaman (Zero Clipping) */
+  html, 
+  body, 
+  #root, 
+  #root > div, 
+  main, 
+  .print-container-root,
+  .print-preview-modal,
+  .printable-area {
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    box-shadow: none !important;
+    border: none !important;
+    overflow: visible !important;
+    position: static !important;
+    display: block !important;
+    float: none !important;
+  }
+
+  /* Wrapper Dokumen Cetak */
+  .printable-wrapper {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+  }
+
+  /* Lembar Dokumen (Setiap Lembar / Sheet A4) */
+  .page-break-sheet {
+    page-break-after: always !important;
+    break-after: page !important;
+    page-break-inside: auto !important;
+    break-inside: auto !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 0 0 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    background: #ffffff !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+
+  .page-break-sheet:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+    margin-bottom: 0 !important;
+  }
+
+  /* Mencegah pemisahan elemen kritis seperti tanda tangan atau ringkasan */
+  .keep-together,
+  .signature-block,
+  .chart-block {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  /* Format Tabel Presisi A4 Tanpa Terpotong Kanan/Kiri */
+  table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+    page-break-inside: auto !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  thead {
+    display: table-header-group !important;
+  }
+
+  tfoot {
+    display: table-footer-group !important;
+  }
+
+  tr {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    page-break-after: auto !important;
+  }
+
+  td, th {
+    border-color: #000000 !important;
+    word-break: break-word !important;
+    overflow-wrap: break-word !important;
+    hyphens: auto !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Memastikan gambar & logo tercetak tajam dan proporsional */
+  img, svg {
+    max-width: 100% !important;
+    page-break-inside: avoid !important;
+  }
+}
+
