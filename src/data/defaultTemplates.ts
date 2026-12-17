@@ -3,9 +3,9 @@ import { SKPData } from '../types';
 export const DEFAULT_KEPALA_SEKOLAH_SKP: SKPData = {
   role: 'kepala_sekolah',
   pegawai: {
-    nama: 'HARI SUHARTA, S.Pd',
-    nip: '19780930 200312 1 003',
-    pangkatGol: 'PEMBINA, (IV/a)',
+    nama: 'MAIKEL PAUL WALLY, S.Pd',
+    nip: '19781223 200312 1 006',
+    pangkatGol: 'PEMBINA TK. I, (IV/b)',
     jabatan: 'KEPALA SEKOLAH',
     unitKerja: 'SMP NEGERI 7 SENTANI',
   },
